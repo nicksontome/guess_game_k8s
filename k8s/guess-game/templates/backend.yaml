@@ -1,0 +1,65 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: backend
+spec:
+  selector:
+    app: backend
+  ports:
+    - port: 5000
+      targetPort: 5000
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: backend
+spec:
+  # "replicas" omitido de proposito: quem controla e o HPA
+  selector:
+    matchLabels:
+      app: backend
+  template:
+    metadata:
+      labels:
+        app: backend
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1001
+      initContainers:
+        - name: wait-postgres
+          image: {{ .Values.postgres.image }}
+          command: ["sh", "-c", "until pg_isready -h postgres -p 5432 -U postgres; do sleep 2; done"]
+      containers:
+        - name: backend
+          image: {{ .Values.backend.image }}
+          ports:
+            - containerPort: 5000
+          env:
+            - name: FLASK_DB_TYPE
+              value: postgres
+            - name: FLASK_DB_HOST
+              value: postgres
+            - name: FLASK_DB_PORT
+              value: "5432"
+            - name: FLASK_DB_USER
+              valueFrom:
+                secretKeyRef: {name: postgres-credentials, key: POSTGRES_USER}
+            - name: FLASK_DB_PASSWORD
+              valueFrom:
+                secretKeyRef: {name: postgres-credentials, key: POSTGRES_PASSWORD}
+            - name: FLASK_DB_NAME
+              valueFrom:
+                secretKeyRef: {name: postgres-credentials, key: POSTGRES_DB}
+          readinessProbe:
+            httpGet: {path: /health, port: 5000}
+            timeoutSeconds: 5
+            periodSeconds: 5
+          livenessProbe:
+            httpGet: {path: /health, port: 5000}
+            timeoutSeconds: 5
+            initialDelaySeconds: 15
+            periodSeconds: 10
+            failureThreshold: 6
+          resources:
+            {{- toYaml .Values.backend.resources | nindent 12 }}

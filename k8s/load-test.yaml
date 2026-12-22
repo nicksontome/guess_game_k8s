@@ -1,0 +1,29 @@
+# Gerador de carga para demonstrar o HPA (opcional, nao faz parte do chart)
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: load-test
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: load-test
+  template:
+    metadata:
+      labels:
+        app: load-test
+    spec:
+      containers:
+        - name: load
+          image: busybox:1.36
+          command:
+            - sh
+            - -c
+            - |
+              for i in $(seq 4); do
+                (while true; do wget -q -O /dev/null http://backend:5000/health; done) &
+              done
+              wait
+          resources:
+            requests: {cpu: 50m, memory: 16Mi}
+            limits: {cpu: 200m, memory: 64Mi}

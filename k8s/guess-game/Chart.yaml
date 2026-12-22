@@ -1,0 +1,6 @@
+apiVersion: v2
+name: guess-game
+description: Jogo de adivinhacao (React + Flask + Postgres) no Kubernetes
+type: application
+version: 1.0.0
+appVersion: "2.0"

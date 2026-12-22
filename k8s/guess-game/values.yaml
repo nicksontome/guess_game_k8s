@@ -1,0 +1,29 @@
+frontend:
+  image: docker.io/nicksonrocha/guess-frontend:2.0
+  replicas: 2
+  service:
+    type: NodePort
+    port: 80
+    nodePort: 30080
+
+backend:
+  image: docker.io/nicksonrocha/guess-backend:2.0
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      cpu: 500m
+      memory: 256Mi
+  autoscaling:
+    minReplicas: 2
+    maxReplicas: 6
+    targetCPUUtilizationPercentage: 60
+
+postgres:
+  image: postgres:16-alpine
+  user: postgres
+  # Senha apenas para ambiente de estudo; troque com --set postgres.password=...
+  password: secretpass
+  database: postgres
+  storage: 1Gi
